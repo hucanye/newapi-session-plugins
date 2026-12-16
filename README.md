@@ -5,7 +5,7 @@
 1. **直接贴 URL**（最简单）：把某个 `plugin.js` 的 raw 链接贴进 New API 管理后台 →「插件管理 → 上传插件 → 从 URL 导入」。
 2. **提交官方市场**：目录结构已符合 `QuantumNous/new-api-plugins` 约定，可直接发 PR。
 
-raw 安装链接（仓库 public 后即可直接用）：
+raw 安装链接（仓库已 public，可直接用）：
 
 ```
 https://raw.githubusercontent.com/hucanye/newapi-session-plugins/main/plugins/tasks/opencode-session-injector/1.1.0/plugin.js

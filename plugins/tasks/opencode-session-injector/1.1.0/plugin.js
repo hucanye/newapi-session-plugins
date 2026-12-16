@@ -63,8 +63,8 @@ function fallbackHash32(str) {
     h2 = Math.imul(h2 + c + (h2 << 5), 0x85ebca6b) >>> 0;
   }
   return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0") +
-    Math.imul(h1 ^ h2, 0xc2b2ae35).toString(16).padStart(8, "0") +
-    (h1 + h2).toString(16).padStart(8, "0");
+    (Math.imul(h1 ^ h2, 0xc2b2ae35) >>> 0).toString(16).padStart(8, "0") +
+    ((h1 + h2) >>> 0).toString(16).padStart(8, "0");
 }
 
 function sha256hex(str) {
@@ -152,6 +152,7 @@ export function outbound(ctx, req) {
   const headers = req.headers || {};
   const set = {};
   let tag = "";
+  let err = "";
 
   // ---- session ID ----
   // 1. Already present -> do not rewrite (ZCode / Claude Code bring it).
@@ -169,7 +170,12 @@ export function outbound(ctx, req) {
         const r = derive(req.body, ctx);
         set["x-opencode-session"] = r.id;
         tag = r.src;
-      } catch (_) {}
+      } catch (e) {
+        // Without this the request goes out with no session header and the
+        // log gives no clue why.
+        tag = "ERR";
+        err = e && e.message ? e.message : e;
+      }
     }
   }
 
@@ -179,7 +185,8 @@ export function outbound(ctx, req) {
 
   try {
     if (typeof console !== "undefined" && console.log && tag) {
-      console.log("[opencode-session-injector] " + tag + " -> " + JSON.stringify(set));
+      console.log("[opencode-session-injector] " + tag + (err ? " (" + err + ")" : "") +
+        " -> " + JSON.stringify(set));
     }
   } catch (_) {}
 
