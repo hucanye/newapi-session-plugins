@@ -8,10 +8,8 @@
 raw 安装链接（仓库 public 后即可直接用）：
 
 ```
-https://raw.githubusercontent.com/canye/newapi-session-plugins/main/plugins/tasks/opencode-session-injector/1.1.0/plugin.js
+https://raw.githubusercontent.com/hucanye/newapi-session-plugins/main/plugins/tasks/opencode-session-injector/1.1.0/plugin.js
 ```
-
-若你的 GitHub 用户名不是 `canye`，把链接里的 `canye` 换成实际用户名即可。
 
 ## 插件列表
 
