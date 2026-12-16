@@ -8,7 +8,7 @@ A New API request-processing plugin that injects `x-opencode-session` into chat 
 
 ## What it does
 
-The opencode-go subscription endpoint needs `x-opencode-session` to route one conversation to the same GPU and reuse its cache. Many chat clients do not send this header. This plugin derives a stable session ID and writes the header before the request goes upstream.
+The opencode-go subscription endpoint needs `x-opencode-session` to route one conversation to the same GPU and reuse its cache. Many chat clients do not send this header. This plugin derives a stable session ID from the request body and writes the header before the request goes upstream.
 
 Session ID source priority:
 
@@ -16,23 +16,26 @@ Session ID source priority:
 2. The first `<user_input>` block in the body — hashed into a stable UUID v4.
 3. Otherwise, a hash of the first user message text.
 
-A hook never sees the client's own request headers, so the plugin cannot reuse a header the client sends. Clients that send their own `x-opencode-session` (ZCode, Claude Code) are covered by the channel's header override instead: `"*": true` forwards their header, which replaces the value derived here.
+A hook never sees the client's own request headers, so the plugin cannot reuse a header the client sends, such as WorkBuddy's `x-conversation-id`. Clients that send their own `x-opencode-session` (ZCode, Claude Code) are handled by the channel's header override instead; see Channel settings.
 
-The plugin does not read or change `User-Agent`: it cannot see the client's headers. See Channel settings.
+## Setup
 
-## Install
+The plugin injects the header only when every item below holds. A single pass-through switch left on is enough to silence it.
 
 1. Install the plugin from the marketplace, or upload `plugin.js` in Plugin Manager, then enable it.
-2. Admin → Request Processing → add an instance, select this plugin, and bind it to the channel that points at the opencode-go relay.
-3. No model or channel restriction is declared; limit it through the instance scope if needed.
+2. Admin → Request Processing: add an instance, select this plugin, enable it, and bind it to the channel that points at the opencode-go relay (or mark it as global, or for a group). An empty model list means every model.
+3. Turn off request body pass-through at all three levels. They are the same switch:
+   - Global settings, Global Model Configuration: "Enable Request Passthrough".
+   - Channel quick options: "Pass Through Body".
+   - Channel settings → Forwarding Routes: "Pass-through" of the route that chat requests hit.
+
+With any of them on, New API forwards the body unchanged and does not run the `outbound` stage, so the plugin injects nothing.
 
 ## Channel settings
 
 Use a normal OpenAI-compatible channel pointed at your opencode-go relay.
 
-**Turn off "pass request body"**, on the channel and in the global settings, and turn off the per-route "Pass-through" switch under "Forwarding Routes". With any of them on, New API forwards the body unchanged, does not run the `outbound` stage, and the plugin injects nothing.
-
-Recommended header override:
+The header override does not decide whether the plugin works. The plugin writes `x-opencode-session` itself, and the override replaces it only when it produces a header of the same name. Recommended:
 
 ```json
 {
@@ -41,21 +44,23 @@ Recommended header override:
 }
 ```
 
-`"*": true` forwards the client's own headers. The channel's quick switch "Pass Through Request Headers" is a shortcut for this rule. It changes two things for this plugin:
+`"*": true` forwards the client's own headers. The channel's quick switch "Pass Through Request Headers" is a shortcut for this rule.
 
-- Clients that send their own `x-opencode-session` (ZCode, Claude Code) keep it: the forwarded header replaces the ID derived here. With the rule off, they get the derived ID instead.
-- The real client `User-Agent` reaches the upstream. With the rule off, that needs the explicit `User-Agent` line above; without either, the upstream sees New API's own default UA.
+| | "Pass Through Request Headers" on | off |
+| --- | --- | --- |
+| Trae, WorkBuddy and other clients that do not send `x-opencode-session` | the ID derived by the plugin | the ID derived by the plugin |
+| ZCode, Claude Code and other clients that send their own `x-opencode-session` | the client's own ID, which replaces the derived one | the ID derived by the plugin |
+| Real client `User-Agent` | forwarded | forwarded only by the explicit `User-Agent` line above |
 
-The ID this plugin derives and injects does not depend on the rule. Clear any parameter overrides that would rewrite the request body.
+Never give `x-opencode-session` a fixed value in the header override: every conversation would then share one ID.
 
 ## Verify
 
-Send a real request through the gateway and check the upstream log (not the admin "test connection" button, which skips client-header-based overrides):
+Send a real request through the gateway. The admin "test connection" button skips client-header-based overrides.
 
-- `x-opencode-session` is present and stays the same within a conversation, and differs across conversations.
-- The upstream sees a `200` and prompt-cache reads grow across turns.
-
-With debug logging on, the plugin logs the chosen source, e.g. `[hucanye_opencode-session] BODY hex -> {...}`. When the request log or a dry run shows this instance as `unchecked`, "pass request body" is on and the plugin did not run.
+1. **The plugin ran.** With debug logging on, the log shows a line starting with `[plugin:hucanye_opencode-session@`. Trae requests read `BODY hex`. When the request log or a dry run shows this instance as `unchecked`, a pass-through switch is still on.
+2. **The header was sent.** The upstream log shows `x-opencode-session`, unchanged within one conversation and different between conversations, and cache reads grow across turns.
+3. **The header is the plugin's.** In the request log, the plugin's record carries a `headers.overridden` field. When `x-opencode-session` is not listed there, the upstream got the derived ID.
 
 ## Limits
 

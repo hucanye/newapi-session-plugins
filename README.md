@@ -18,8 +18,8 @@ https://raw.githubusercontent.com/hucanye/newapi-session-plugins/main/plugins/hu
 给 opencode-go 订阅中转的聊天请求注入 `x-opencode-session`，让同一对话固定到同一 GPU 复用提示词缓存、每对话独立 ID 规避风控。
 
 - 会话 ID 来源：Trae body 里的 24 位 hex → `<user_input>` 哈希 → 首条消息哈希（插件读不到客户端请求头，无法复用客户端自带的会话头）
-- 只写 `x-opencode-session`，不碰 `User-Agent`：真实 UA 请在渠道的「请求头覆盖」里配 `{"*": true}`
-- 需要关闭「透传请求体」（渠道设置和全局设置都要关），否则 New API 不运行 `outbound` 阶段，插件不生效
+- 只写 `x-opencode-session`，不碰 `User-Agent`：建议打开渠道的「透传请求头」（即请求头覆盖里的 `"*": true`），真实 UA 和客户端自带的会话头会被转发
+- 需要关闭三处透传开关，任意一处开着插件都不生效：全局的「启用请求透传」、渠道的「透传请求体」、「路由转发」里聊天路由的「透传」
 
 详细安装与配置见 [中文 README](plugins/hucanye_opencode-session/README.zh-CN.md) / [English](plugins/hucanye_opencode-session/README.md)。
 
