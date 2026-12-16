@@ -30,7 +30,7 @@ The plugin does not read or change `User-Agent`: it cannot see the client's head
 
 Use a normal OpenAI-compatible channel pointed at your opencode-go relay.
 
-**Turn off "pass request body"**, on the channel and in the global settings. With it on, New API forwards the body unchanged, does not run the `outbound` stage, and the plugin injects nothing.
+**Turn off "pass request body"**, on the channel and in the global settings, and turn off the per-route "Pass-through" switch under "Forwarding Routes". With any of them on, New API forwards the body unchanged, does not run the `outbound` stage, and the plugin injects nothing.
 
 Recommended header override:
 
