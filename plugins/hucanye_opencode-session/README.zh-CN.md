@@ -11,13 +11,13 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 
 会话 ID 来源优先级：
 
-1. 已有 `x-opencode-session` 头 — 原样透传（如 ZCode、Claude Code）。
-2. `x-conversation-id` 头（WorkBuddy）— 直接复用，每个对话保持独立。
-3. BODY 中 `attachments/` 后的 24 位 hex（Trae 原生会话 ID）。
-4. BODY 中第一个 `<user_input>` 块 — 哈希成稳定的 UUID v4。
-5. 以上都没有时，取首条用户消息文本的哈希。
+1. BODY 中 `attachments/` 后的 24 位 hex（Trae 原生会话 ID）。
+2. BODY 中第一个 `<user_input>` 块 — 哈希成稳定的 UUID v4。
+3. 以上都没有时，取首条用户消息文本的哈希。
 
-本插件不修改 `User-Agent`：它是受保护头，`header.patch` 无法改写。真实 UA 的恢复见下方「渠道设置」。
+插件读不到客户端自己的请求头，所以无法复用客户端发来的头。自带 `x-opencode-session` 的客户端（如 ZCode、Claude Code）由渠道的请求头覆盖来处理：`"*": true` 会转发它们的头，并覆盖本插件推导的值。
+
+本插件不读取也不修改 `User-Agent`：它看不到客户端的请求头。真实 UA 的保留见下方「渠道设置」。
 
 ## 安装
 
@@ -27,7 +27,11 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 
 ## 渠道设置
 
-使用一个指向 opencode-go 中转的普通 OpenAI 兼容渠道。建议配置如下请求头覆盖，让上游也能看到真实客户端 UA（New API 重建上游请求时会丢弃 UA，这个渠道级占位符才是可靠解法，插件做不到）：
+使用一个指向 opencode-go 中转的普通 OpenAI 兼容渠道。
+
+**关闭「透传请求体」**，渠道设置和全局设置里的都要关。开启时 New API 会原样转发请求体，不运行 `outbound` 阶段，插件不会注入任何头。
+
+建议配置如下请求头覆盖：
 
 ```json
 {
@@ -36,9 +40,12 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 }
 ```
 
-务必保留 `"*": true`，否则 `x-opencode-session` 等头不会被转发。清空任何会重写请求体的参数覆盖。
+`"*": true` 会转发客户端自带的请求头。渠道快捷选项里的「透传请求头」开关就是这条规则的快捷方式。它对本插件有两个影响：
 
-已验证在同时开启「透传请求体」和「透传请求头」时正常工作。若你的环境不同，可关闭「透传请求体」以确保 `outbound` 阶段运行。
+- 自带 `x-opencode-session` 的客户端（如 ZCode、Claude Code）会保留自己的值，转发后的头会覆盖本插件推导的 ID；关闭这条规则时，它们用的是本插件推导的 ID。
+- 上游能看到真实的客户端 `User-Agent`。关闭这条规则时，需要保留上面显式的 `User-Agent` 一行；两者都没有时，上游看到的是 New API 自己的默认 UA。
+
+本插件推导并注入的 ID 不依赖这条规则。清空任何会重写请求体的参数覆盖。
 
 ## 验证
 
@@ -47,7 +54,7 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 - `x-opencode-session` 存在，同一对话内保持不变，不同对话之间不同。
 - 上游返回 `200`，且跨轮对话的缓存读取量持续增长。
 
-插件日志会打印所选来源，例如 `[hucanye_opencode-session] HEAD conv -> {...}`。
+打开调试日志后，插件会打印所选来源，例如 `[hucanye_opencode-session] BODY hex -> {...}`。如果请求日志或试运行里本插件实例显示为 `unchecked`，说明「透传请求体」开着，插件没有运行。
 
 ## 限制
 

@@ -1,16 +1,15 @@
 ---
 changelogVersion: 1
 plugin: 'hucanye_opencode-session'
-version: '1.1.0'
+version: '1.1.1'
 locale: 'zh-CN'
 ---
 
 # Changelog
 
-## [1.1.0]
+## [1.1.1]
 
-### Added
+### Fixed
 
-- 为使用 opencode-go 订阅中转的聊天客户端注入 `x-opencode-session`，使同一对话固定在同一 GPU 上并复用缓存。
-- 按以下优先级读取会话 ID：已有 `x-opencode-session` 头、WorkBuddy 的 `x-conversation-id` 头、Trae 原生的 `attachments/<24位hex>` 字段、第一个 `<user_input>` 块、或首条用户消息的文本哈希。
-- 每个对话使用独立且稳定的 ID，避免共用会话 ID 触发风控。
+- 使用说明现在要求关闭渠道设置和全局设置里的「透传请求体」：开启时插件不会运行，也不会发送会话头。
+- 使用说明不再把已有的 `x-opencode-session` 头和 WorkBuddy 的 `x-conversation-id` 头列为会话 ID 来源。网关不会把客户端请求头交给插件，会话 ID 始终来自请求体。

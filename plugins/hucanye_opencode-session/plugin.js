@@ -6,17 +6,24 @@
 // shared-session risk control.
 //
 // Session ID source priority:
-//   1. existing x-opencode-session            -> pass through unchanged
-//   2. x-conversation-id header (WorkBuddy)    -> reuse the native UUID
+//   1. x-opencode-session queued by an earlier instance -> pass through
+//   2. x-conversation-id queued by an earlier instance  -> reuse it
 //   3. attachments\<24 hex> in body (Trae)     -> native Trae session ID
 //   4. first <user_input> text in body         -> stable UUID v4 hash
 //   5. otherwise -> hash of the first user message text
 //
-// Note: header.patch only runs in the outbound stage. Verified to work with
-// both "pass request body" and "pass request headers" enabled.
-// User-Agent is a protected header and cannot be set via header.patch (verified);
-// restore the real client UA at the channel level with a header override instead:
-// {"*": true, "User-Agent": "{client_header:User-Agent}"}
+// The host never shows a hook the client's own request headers: req.headers
+// holds only what earlier instances queued with header.patch. So a client that
+// sends x-opencode-session or x-conversation-id itself is not handled here. It
+// is handled by the channel's header override: "*": true forwards the client's
+// headers after this plugin's, so the client's own value wins.
+//
+// header.patch runs in the outbound stage only, and that stage does not run
+// when "pass request body" is on (channel or global setting): New API forwards
+// the body unchanged and the plugin injects nothing. Keep that setting off.
+//
+// User-Agent is left alone: a hook cannot read the client's UA, so it cannot
+// forward the real one. The channel's header override ("*": true) does that.
 //
 // Install: Plugin Manager -> Upload -> paste this file -> enable ->
 // Request Processing -> add instance and bind it to the channel.
@@ -31,7 +38,7 @@ export const meta = {
   apiVersion: 1,
   key: "hucanye_opencode-session",
   name: { en: "OpenCode Session Injector", zh: "OpenCode 会话注入" },
-  version: "1.1.0",
+  version: "1.1.1",
   author: { name: "hucanye" },
   description: {
     en: "opencode-go session affinity and prompt-cache reuse for chat clients",
@@ -158,11 +165,11 @@ export function outbound(ctx, req) {
   let err = "";
 
   // ---- session ID ----
-  // 1. Already present -> do not rewrite (ZCode / Claude Code bring it).
+  // 1. Queued by an earlier instance -> do not rewrite.
   if (getHeader(headers, "x-opencode-session")) {
     tag = "PASS";
   } else {
-    // 2. WorkBuddy native conversation UUID -> reuse directly.
+    // 2. Conversation ID queued by an earlier instance -> reuse directly.
     const conv = getHeader(headers, "x-conversation-id");
     if (conv) {
       set["x-opencode-session"] = conv;
@@ -182,9 +189,8 @@ export function outbound(ctx, req) {
     }
   }
 
-  // Note: User-Agent is a protected header; header.patch cannot set it
-  // (verified). Do not attempt to write it here. The real client UA must be
-  // restored via the channel-level header override placeholder instead.
+  // Note: User-Agent is left to the channel's header override. A hook cannot
+  // read the client's UA, so it cannot forward the real one.
 
   try {
     if (typeof console !== "undefined" && console.log && tag) {

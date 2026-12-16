@@ -1,7 +1,7 @@
 ---
 changelogVersion: 1
 plugin: 'hucanye_opencode-session'
-version: '1.1.0'
+version: '1.1.1'
 locale: 'en'
 translations:
   zh-CN: CHANGELOG.zh-CN.md
@@ -9,10 +9,9 @@ translations:
 
 # Changelog
 
-## [1.1.0]
+## [1.1.1]
 
-### Added
+### Fixed
 
-- Inject `x-opencode-session` for chat clients that use the opencode-go subscription relay, so one conversation stays on the same GPU and keeps its prompt cache.
-- Read the session ID from, in order: an existing `x-opencode-session` header, WorkBuddy's `x-conversation-id` header, Trae's native `attachments/<24 hex>` body field, the first `<user_input>` block, or a hash of the first user message.
-- Keep every conversation on a distinct, stable ID to avoid the risk control triggered by a shared session ID.
+- The usage guide now says to turn off pass-through request body on the channel and in the global settings. With it on, the plugin does not run and no session header is sent.
+- The usage guide no longer lists an existing `x-opencode-session` header or WorkBuddy's `x-conversation-id` as session ID sources. The gateway does not pass client headers to plugins, so the ID always comes from the request body.

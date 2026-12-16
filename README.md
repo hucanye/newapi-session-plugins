@@ -13,13 +13,13 @@ https://raw.githubusercontent.com/hucanye/newapi-session-plugins/main/plugins/hu
 
 ## 插件列表
 
-### [OpenCode Session Injector](plugins/hucanye_opencode-session/README.zh-CN.md) `1.1.0`
+### [OpenCode Session Injector](plugins/hucanye_opencode-session/README.zh-CN.md) `1.1.1`
 
 给 opencode-go 订阅中转的聊天请求注入 `x-opencode-session`，让同一对话固定到同一 GPU 复用提示词缓存、每对话独立 ID 规避风控。
 
-- 会话 ID 来源：已有 session 头 → WorkBuddy 的 `x-conversation-id` → Trae body 里的 24 位 hex → `<user_input>` 哈希 → 首条消息哈希
-- 只改 `x-opencode-session`，不碰 `User-Agent`（受保护头）：真实 UA 请在渠道的「请求头覆盖」里配 `{"*": true, "User-Agent": "{client_header:User-Agent}"}`
-- 已验证在「透传请求体」「透传请求头」都开启时正常工作
+- 会话 ID 来源：Trae body 里的 24 位 hex → `<user_input>` 哈希 → 首条消息哈希（插件读不到客户端请求头，无法复用客户端自带的会话头）
+- 只写 `x-opencode-session`，不碰 `User-Agent`：真实 UA 请在渠道的「请求头覆盖」里配 `{"*": true}`
+- 需要关闭「透传请求体」（渠道设置和全局设置都要关），否则 New API 不运行 `outbound` 阶段，插件不生效
 
 详细安装与配置见 [中文 README](plugins/hucanye_opencode-session/README.zh-CN.md) / [English](plugins/hucanye_opencode-session/README.md)。
 

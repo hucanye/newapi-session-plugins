@@ -12,13 +12,13 @@ The opencode-go subscription endpoint needs `x-opencode-session` to route one co
 
 Session ID source priority:
 
-1. An existing `x-opencode-session` header — passed through unchanged (e.g. ZCode, Claude Code).
-2. The `x-conversation-id` header (WorkBuddy) — reused as-is, each conversation stays independent.
-3. A 24-hex ID after `attachments/` in the request body (Trae's native session ID).
-4. The first `<user_input>` block in the body — hashed into a stable UUID v4.
-5. Otherwise, a hash of the first user message text.
+1. A 24-hex ID after `attachments/` in the request body (Trae's native session ID).
+2. The first `<user_input>` block in the body — hashed into a stable UUID v4.
+3. Otherwise, a hash of the first user message text.
 
-The plugin does not modify `User-Agent`: it is a protected header that `header.patch` cannot rewrite. See Channel settings for restoring the real client UA.
+A hook never sees the client's own request headers, so the plugin cannot reuse a header the client sends. Clients that send their own `x-opencode-session` (ZCode, Claude Code) are covered by the channel's header override instead: `"*": true` forwards their header, which replaces the value derived here.
+
+The plugin does not read or change `User-Agent`: it cannot see the client's headers. See Channel settings.
 
 ## Install
 
@@ -28,7 +28,11 @@ The plugin does not modify `User-Agent`: it is a protected header that `header.p
 
 ## Channel settings
 
-Use a normal OpenAI-compatible channel pointed at your opencode-go relay. Recommended header override so the upstream also sees the real client UA (New API drops it when rebuilding the upstream request; this channel-level placeholder is the reliable fix, not the plugin):
+Use a normal OpenAI-compatible channel pointed at your opencode-go relay.
+
+**Turn off "pass request body"**, on the channel and in the global settings. With it on, New API forwards the body unchanged, does not run the `outbound` stage, and the plugin injects nothing.
+
+Recommended header override:
 
 ```json
 {
@@ -37,18 +41,21 @@ Use a normal OpenAI-compatible channel pointed at your opencode-go relay. Recomm
 }
 ```
 
-Keep `"*": true` so `x-opencode-session` and other headers are forwarded. Clear any parameter overrides that would rewrite the request body.
+`"*": true` forwards the client's own headers. The channel's quick switch "Pass Through Request Headers" is a shortcut for this rule. It changes two things for this plugin:
 
-Verified to work with both "pass request body" and "pass request headers" enabled. If your setup differs, disable "pass request body" so the `outbound` stage runs.
+- Clients that send their own `x-opencode-session` (ZCode, Claude Code) keep it: the forwarded header replaces the ID derived here. With the rule off, they get the derived ID instead.
+- The real client `User-Agent` reaches the upstream. With the rule off, that needs the explicit `User-Agent` line above; without either, the upstream sees New API's own default UA.
+
+The ID this plugin derives and injects does not depend on the rule. Clear any parameter overrides that would rewrite the request body.
 
 ## Verify
 
 Send a real request through the gateway and check the upstream log (not the admin "test connection" button, which skips client-header-based overrides):
 
-- `x-opencode-session` is present and stays the same within one conversation, and differs across conversations.
+- `x-opencode-session` is present and stays the same within a conversation, and differs across conversations.
 - The upstream sees a `200` and prompt-cache reads grow across turns.
 
-Plugin logs print the chosen source, e.g. `[hucanye_opencode-session] HEAD conv -> {...}`.
+With debug logging on, the plugin logs the chosen source, e.g. `[hucanye_opencode-session] BODY hex -> {...}`. When the request log or a dry run shows this instance as `unchecked`, "pass request body" is on and the plugin did not run.
 
 ## Limits
 
