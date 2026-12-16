@@ -26,7 +26,7 @@ export const meta = {
   key: "opencode-session-injector",
   name: "OpenCode Session Injector",
   version: "1.1.0",
-  author: { name: "canye" },
+  author: { name: "hucanye" },
   description: {
     en: "Inject x-opencode-session for session affinity and prompt-cache reuse across chat clients",
     zh: "注入 x-opencode-session，实现会话保持与缓存复用，兼容多种聊天客户端",
