@@ -24,12 +24,12 @@
 export const meta = {
   apiVersion: 1,
   key: "opencode-session-injector",
-  name: "OpenCode Session Injector",
+  name: { en: "OpenCode Session Injector", zh: "OpenCode 会话注入" },
   version: "1.1.0",
   author: { name: "hucanye" },
   description: {
-    en: "Inject x-opencode-session for session affinity and prompt-cache reuse across chat clients",
-    zh: "注入 x-opencode-session，实现会话保持与缓存复用，兼容多种聊天客户端",
+    en: "opencode-go session affinity and prompt-cache reuse for chat clients",
+    zh: "opencode-go 会话保持与提示词缓存复用，兼容多种聊天客户端",
   },
   // Request-processing plugin: exporting outbound marks this as a transform
   // plugin. scope is optional; omitting it means no model/channel restriction.

@@ -1,3 +1,6 @@
+---
+locale: zh-CN
+---
 # OpenCode Session Injector
 
 一个 New API 请求处理插件，向发往 opencode-go 订阅中转的聊天请求注入 `x-opencode-session`。它让同一对话固定使用同一个上游会话，从而复用提示词缓存；同时为每个对话分配独立且稳定的 ID，避免共用会话 ID 触发风控。
@@ -45,6 +48,10 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 - 上游返回 `200`，且跨轮对话的缓存读取量持续增长。
 
 插件日志会打印所选来源，例如 `[opencode-session-injector] HEAD conv -> {...}`。
+
+## 限制
+
+- 需要 new-api v1.0.0-rc.50 或更高版本。
 
 ## 许可证
 

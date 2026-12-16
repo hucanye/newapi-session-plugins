@@ -1,3 +1,7 @@
+---
+translations:
+  zh-CN: README.zh-CN.md
+---
 # OpenCode Session Injector
 
 A New API request-processing plugin that injects `x-opencode-session` into chat requests going to an opencode-go subscription relay. It keeps each conversation pinned to one upstream session so the relay reuses the prompt cache, while giving every conversation its own stable ID to avoid the risk control triggered by a shared session ID.
@@ -45,6 +49,10 @@ Send a real request through the gateway and check the upstream log (not the admi
 - The upstream sees a `200` and prompt-cache reads grow across turns.
 
 Plugin logs print the chosen source, e.g. `[opencode-session-injector] HEAD conv -> {...}`.
+
+## Limits
+
+- Requires new-api v1.0.0-rc.50 or later.
 
 ## License
 
