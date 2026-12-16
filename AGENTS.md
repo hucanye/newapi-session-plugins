@@ -70,6 +70,7 @@ plugins/<key>/          # 每个插件一个目录，目录名 = meta.key
 - **插件写的头不依赖 `"*": true`。** `ApplyHeaderOverride` 先把插件写的头直接设到上游请求上，再套用渠道的请求头覆盖（`relay/channel/api_request.go`）。之后套用的同名头会盖掉插件的值。
 - **`User-Agent` 不受保护，也不被 `"*": true` 跳过。** 开了 `"*": true` 客户端 UA 就会被转发。
 - **`console.log` 只输出到调试日志**，且 `console` 只有 `log` 一个方法；`utils.sha256(data, "hex")` 存在。
+- **「透传请求头」快捷开关就是请求头覆盖里的 `"*": true`。** 打开时往 JSON 里加这条规则，关闭时删掉它并保留其他条目（`web/src/features/channels/lib/header-passthrough.ts`）。它不影响插件注入的 ID，只决定客户端自带的头（包括同名的 `x-opencode-session` 和 `User-Agent`）是否被转发并覆盖插件的值。
 
 ## 环境
 
@@ -77,3 +78,5 @@ plugins/<key>/          # 每个插件一个目录，目录名 = meta.key
 - 这台机器访问不了 `raw.githubusercontent.com`。读取 GitHub 上的文件用 `https://api.github.com/repos/<owner>/<repo>/contents/<path>?ref=<ref>`，请求头带 `Accept: application/vnd.github.raw`。
 - 这台机器没有安装 `gh`、Go 和 Docker。官方校验工具 `new-api plugin lint` 的二进制有 139 MB，在这里下载速度约 15 KB/s，不要尝试下载，用第 6 步代替。
 - 在 Bash 里内联写带反斜杠转义的 JavaScript 时，转义曾被改写（`\\x` 变成了 `\x`）。脚本用 Write 工具写成文件再执行，路径通过参数或环境变量传入。
+- 在 Git Bash 里给 git 传以 `/` 开头的参数（例如 `git sparse-checkout set '/web/src/'`），参数会被自动改写成 `C:/Program Files/Git/...`，结果什么都匹配不上。这类命令前面加 `MSYS_NO_PATHCONV=1`，同时把路径改成 `cygpath -m` 得到的 Windows 形式。
+- 查 New API 源码用部分克隆加稀疏检出，很快：`git clone --filter=blob:none --no-checkout --depth 1`，再按需检出目录。不要下载它的发布二进制。
