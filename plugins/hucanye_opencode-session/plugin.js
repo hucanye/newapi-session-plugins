@@ -20,10 +20,16 @@
 //
 // Install: Plugin Manager -> Upload -> paste this file -> enable ->
 // Request Processing -> add instance and bind it to the channel.
+//
+// Request-processing plugin: exporting outbound marks this as a transform
+// plugin. scope is optional; omitting it means no model/channel restriction.
+// "Skip/reject on error" is an instance-level setting, not a meta field.
+// The key must stay <GitHub user>_<name> (at most 30 characters): the
+// community marketplace fixes it after the first release.
 
 export const meta = {
   apiVersion: 1,
-  key: "opencode-session-injector",
+  key: "hucanye_opencode-session",
   name: { en: "OpenCode Session Injector", zh: "OpenCode 会话注入" },
   version: "1.1.0",
   author: { name: "hucanye" },
@@ -31,9 +37,6 @@ export const meta = {
     en: "opencode-go session affinity and prompt-cache reuse for chat clients",
     zh: "opencode-go 会话保持与提示词缓存复用，兼容多种聊天客户端",
   },
-  // Request-processing plugin: exporting outbound marks this as a transform
-  // plugin. scope is optional; omitting it means no model/channel restriction.
-  // "Skip/reject on error" is an instance-level setting, not a meta field.
 };
 
 const HEX24 = /attachments[\\/]([0-9a-f]{24})/i;
@@ -185,7 +188,7 @@ export function outbound(ctx, req) {
 
   try {
     if (typeof console !== "undefined" && console.log && tag) {
-      console.log("[opencode-session-injector] " + tag + (err ? " (" + err + ")" : "") +
+      console.log("[hucanye_opencode-session] " + tag + (err ? " (" + err + ")" : "") +
         " -> " + JSON.stringify(set));
     }
   } catch (_) {}

@@ -22,7 +22,7 @@ The plugin does not modify `User-Agent`: it is a protected header that `header.p
 
 ## Install
 
-1. Plugin Manager → upload `plugin.js` → enable the plugin.
+1. Install the plugin from the marketplace, or upload `plugin.js` in Plugin Manager, then enable it.
 2. Admin → Request Processing → add an instance, select this plugin, and bind it to the channel that points at the opencode-go relay.
 3. No model or channel restriction is declared; limit it through the instance scope if needed.
 
@@ -48,7 +48,7 @@ Send a real request through the gateway and check the upstream log (not the admi
 - `x-opencode-session` is present and stays the same within one conversation, and differs across conversations.
 - The upstream sees a `200` and prompt-cache reads grow across turns.
 
-Plugin logs print the chosen source, e.g. `[opencode-session-injector] HEAD conv -> {...}`.
+Plugin logs print the chosen source, e.g. `[hucanye_opencode-session] HEAD conv -> {...}`.
 
 ## Limits
 

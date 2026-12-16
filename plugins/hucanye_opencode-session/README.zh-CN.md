@@ -21,7 +21,7 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 
 ## 安装
 
-1. 插件管理 → 上传 `plugin.js` → 启用插件。
+1. 在插件市场安装本插件，或在插件管理上传 `plugin.js`，然后启用。
 2. 管理员 → 请求处理 → 添加实例，选择本插件，并绑定到指向 opencode-go 中转的渠道。
 3. 插件未声明模型/渠道限制；如需限制，请在实例的适用范围中设置。
 
@@ -47,7 +47,7 @@ opencode-go 订阅接口需要 `x-opencode-session` 才能把同一对话调度�
 - `x-opencode-session` 存在，同一对话内保持不变，不同对话之间不同。
 - 上游返回 `200`，且跨轮对话的缓存读取量持续增长。
 
-插件日志会打印所选来源，例如 `[opencode-session-injector] HEAD conv -> {...}`。
+插件日志会打印所选来源，例如 `[hucanye_opencode-session] HEAD conv -> {...}`。
 
 ## 限制
 

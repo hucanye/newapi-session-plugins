@@ -1,6 +1,6 @@
 ---
 changelogVersion: 1
-plugin: 'opencode-session-injector'
+plugin: 'hucanye_opencode-session'
 version: '1.1.0'
 locale: 'zh-CN'
 ---
