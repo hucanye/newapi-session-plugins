@@ -65,7 +65,7 @@ plugins/<key>/          # 每个插件一个目录，目录名 = meta.key
 
 主干（2026-12-14）与 v1.0.0-rc.50、v1.0.0-rc.52 在以下几点上一致：
 
-- **开启「透传请求体」时插件不运行。** 渠道设置或全局设置任一开启，New API 调用 `requestplugin.PassThrough`，`outbound` 阶段的实例记为 unchecked，钩子不会被调用（`relay/compatible_handler.go`、`relay/requestplugin/relay.go`）。本插件必须关闭该设置才生效，用户已实测确认。
+- **请求体透传开关开着时插件不运行。** 开关有三处：全局设置「启用请求透传」（`global.pass_through_request_enabled`，在“全局模型配置”页）、渠道快捷选项「透传请求体」（`pass_through_body_enabled`）、「路由转发」里路由级的「透传」。任一开启，New API 就调用 `requestplugin.PassThrough`，`outbound` 阶段的实例记为 unchecked，钩子不会被调用（`relay/compatible_handler.go`、`relay/requestplugin/relay.go`）。三处全关插件才生效，用户已实测确认。写文档时使用这些界面名称。
 - **「路由转发」里每条路由的「透传」开关，等同于该路由上的「透传请求体」。** 请求命中开关打开的路由时，New API 把渠道级的透传标志置为开启（`relay/common/relay_info.go`），同样不走 `outbound`。它只对转换器为 none 的路由可用，只透传请求体，没有路由级的请求头透传。
 - **钩子读不到客户端的请求头。** `req.headers` 只有更早的实例用 `header.patch` 排入的头（`relay/requestplugin/plan.go` 的 `queuedHeaders`）。所以插件读不到客户端自带的 `x-opencode-session`、`x-conversation-id`、`User-Agent`，也不要试图在插件里实现“复用客户端会话头”。
 - **插件写的头不依赖 `"*": true`。** `ApplyHeaderOverride` 先把插件写的头直接设到上游请求上，再套用渠道的请求头覆盖（`relay/channel/api_request.go`）。之后套用的同名头会盖掉插件的值。
